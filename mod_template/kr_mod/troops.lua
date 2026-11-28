@@ -43,6 +43,16 @@ function M.apply_barrack(b, delta)
       b._kr_applied = want
     end
   elseif type(b.max_soldiers) == "table" then
+    -- The table may be the game's balance table itself (the Sunray Master's Minor Elementals:
+    -- tt.barrack.max_soldiers = b.skill_a.max_soldiers), which lives on into the next level, and
+    -- its skill text reads it. So write into the barrack's own copy and never into that table:
+    -- else the next level's barrack would take the raised value as its base and add again.
+    if b.max_soldiers ~= b._kr_own_t then
+      local own = {}
+      for i, v in pairs(b.max_soldiers) do own[i] = v end
+      b.max_soldiers = own
+      b._kr_own_t = own
+    end
     if type(b._kr_base_t) ~= "table" then b._kr_base_t = {} end
     if type(b._kr_applied_t) ~= "table" then b._kr_applied_t = {} end
     for i, v in pairs(b.max_soldiers) do
