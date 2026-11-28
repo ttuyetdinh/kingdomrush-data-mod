@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from krmod.model.stepping import (
+    ANIM_MAX,
+    ANIM_MIN,
     ENEMY_MAX,
     ENEMY_VALUES,
     EXTRA_POINTS_MAX,
@@ -19,6 +21,7 @@ from krmod.model.stepping import (
     GAP_MIN,
     TROOP_MAX,
     TROOP_MIN,
+    clamp_anim,
     clamp_gap,
     clamp_troop,
     snap_enemy,
@@ -69,6 +72,8 @@ class LiveSettings:
     troop_delta: int = 0
     # Gaps between groups of enemies in a wave, in percent of the game's own waits.
     group_gap: int = 100
+    # Sentry Watchtower animation speed, in percent of the game's own.
+    sniper_anim: int = 100
 
     def validate(self) -> None:
         if isinstance(self.speed, bool) or not isinstance(self.speed, int) or self.speed not in (1, 2, 3):
@@ -79,14 +84,16 @@ class LiveSettings:
             raise ProfileError(
                 f"enemy_mult must be 0.25 or a whole number from 1 to {ENEMY_MAX}, got {self.enemy_mult!r}"
             )
-        if isinstance(self.troop_delta, bool) or not isinstance(self.troop_delta, int):
-            raise ProfileError(f"troop_delta must be a whole number, got {self.troop_delta!r}")
-        if not TROOP_MIN <= self.troop_delta <= TROOP_MAX:
-            raise ProfileError(f"troop_delta must be between {TROOP_MIN} and {TROOP_MAX}, got {self.troop_delta!r}")
-        if isinstance(self.group_gap, bool) or not isinstance(self.group_gap, int):
-            raise ProfileError(f"group_gap must be a whole number, got {self.group_gap!r}")
-        if not GAP_MIN <= self.group_gap <= GAP_MAX:
-            raise ProfileError(f"group_gap must be between {GAP_MIN} and {GAP_MAX}, got {self.group_gap!r}")
+        _validate_whole("troop_delta", self.troop_delta, TROOP_MIN, TROOP_MAX)
+        _validate_whole("group_gap", self.group_gap, GAP_MIN, GAP_MAX)
+        _validate_whole("sniper_anim", self.sniper_anim, ANIM_MIN, ANIM_MAX)
+
+
+def _validate_whole(name: str, value: object, low: int, high: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ProfileError(f"{name} must be a whole number, got {value!r}")
+    if not low <= value <= high:
+        raise ProfileError(f"{name} must be between {low} and {high}, got {value!r}")
 
 
 # LOVE 11 KeyConstant names (love.keyboard.isDown / love.keypressed).
@@ -202,6 +209,7 @@ def _to_json(profile: Profile) -> dict:
             "enemy_mult": profile.live.enemy_mult,
             "troop_delta": profile.live.troop_delta,
             "group_gap": profile.live.group_gap,
+            "sniper_anim": profile.live.sniper_anim,
         },
         "speed_keys": list(profile.speed_keys),
     }
@@ -218,6 +226,10 @@ def _clamp_troop_setting(value: object) -> object:
 
 def _clamp_gap_setting(value: object) -> object:
     return clamp_gap(value) if _is_finite_number(value) else value
+
+
+def _clamp_anim_setting(value: object) -> object:
+    return clamp_anim(value) if _is_finite_number(value) else value
 
 
 def _from_json(data: object) -> Profile:
@@ -256,6 +268,7 @@ def _from_json(data: object) -> Profile:
             _snap_enemy_setting(live.get("enemy_mult", 1.0)),
             _clamp_troop_setting(live.get("troop_delta", 0)),
             _clamp_gap_setting(live.get("group_gap", 100)),
+            _clamp_anim_setting(live.get("sniper_anim", 100)),
         ),
         speed_keys=validate_speed_keys(keys),
     )

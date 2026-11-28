@@ -23,7 +23,7 @@ local function main(base, found, stats)
     KRMOD = {
       installed = {},
       originals = {},
-      live = { speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = 100 },
+      live = { speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = 100, sniper_anim = 100 },
       speed_keys = { DEFAULT_SPEED_KEYS[1], DEFAULT_SPEED_KEYS[2], DEFAULT_SPEED_KEYS[3] },
       pollers = {},
       enemy_acc = {},
@@ -112,7 +112,7 @@ local function main(base, found, stats)
   end)
 
   local ctx = { base = base, log = log }
-  for _, name in ipairs({ "live", "enemies", "troops" }) do
+  for _, name in ipairs({ "live", "enemies", "troops", "anim" }) do
     step("module " .. name, function()
       local m, err = util.load_module(base, name)
       if not m then

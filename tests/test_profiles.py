@@ -51,7 +51,7 @@ def test_json_format(tmp_path):
             "extra_spell_points": 0,
             "extra_upgrade_points": 0,
         },
-        "live": {"speed": 1, "enemy_mult": 1.0, "troop_delta": 0, "group_gap": 100},
+        "live": {"speed": 1, "enemy_mult": 1.0, "troop_delta": 0, "group_gap": 100, "sniper_anim": 100},
         "speed_keys": ["f5", "f6", "f7"],
     }
 
@@ -267,6 +267,9 @@ def test_live_validation():
         LiveSettings(group_gap=501),
         LiveSettings(group_gap=50.5),
         LiveSettings(group_gap=True),
+        LiveSettings(sniper_anim=99),
+        LiveSettings(sniper_anim=501),
+        LiveSettings(sniper_anim=150.5),
     ):
         with pytest.raises(ProfileError):
             bad.validate()
@@ -299,6 +302,14 @@ def test_load_group_gap_defaults_and_clamps(tmp_path, stored, gap):
     assert ProfileStore(tmp_path).active().live.group_gap == gap
 
 
+@pytest.mark.parametrize("stored, anim", [(None, 100), (200, 200), (999, 500), (50, 100), (152.5, 153)])
+def test_load_sniper_anim_defaults_and_clamps(tmp_path, stored, anim):
+    # a profile from before the Watchtower box has none: the game's own speed (100%)
+    live = {"speed": 1} if stored is None else {"speed": 1, "sniper_anim": stored}
+    _write_profile_json(tmp_path / "x.json", live=live)
+    assert ProfileStore(tmp_path).active().live.sniper_anim == anim
+
+
 def test_legacy_troop_mult_not_saved_again(tmp_path):
     _write_profile_json(
         tmp_path / "x.json", live={"speed": 1, "enemy_mult": 2.0, "troop_mult": 2.0}
@@ -306,7 +317,9 @@ def test_legacy_troop_mult_not_saved_again(tmp_path):
     s = ProfileStore(tmp_path)
     s.save(s.active())
     data = json.loads((tmp_path / "x.json").read_text(encoding="utf-8"))
-    assert data["live"] == {"speed": 1, "enemy_mult": 2.0, "troop_delta": 0, "group_gap": 100}
+    assert data["live"] == {
+        "speed": 1, "enemy_mult": 2.0, "troop_delta": 0, "group_gap": 100, "sniper_anim": 100
+    }
 
 
 @pytest.mark.parametrize(

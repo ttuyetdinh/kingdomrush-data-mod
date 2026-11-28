@@ -91,6 +91,12 @@ def test_read_live_validation(harness):
             "kr_mod_live.lua", f"return {{ speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = {bad} }}"
         )
         assert harness.lua(check) == "false", bad
+    # Watchtower animation speed not a whole number in 100..500 (none means 100)
+    for bad in ("99", "501", "150.5", "'200'"):
+        harness.write_raw(
+            "kr_mod_live.lua", f"return {{ speed = 1, enemy_mult = 1, troop_delta = 0, sniper_anim = {bad} }}"
+        )
+        assert harness.lua(check) == "false", bad
     # the old troop_mult field alone is not enough
     harness.write_raw("kr_mod_live.lua", "return { speed = 1, enemy_mult = 1, troop_mult = 1 }")
     assert harness.lua(check) == "false"
@@ -254,3 +260,15 @@ def test_group_gap_copied_into_live(harness):
     harness.write_raw("kr_mod_live.lua", "return { speed = 1, enemy_mult = 1, troop_delta = 0 }")
     harness.lua("NOW = 2; game:update(0.03)")
     assert harness.lua("return KRMOD.live.group_gap") == "100"
+
+
+def test_sniper_anim_copied_into_live(harness):
+    setup(harness)
+    assert harness.lua("return KRMOD.live.sniper_anim") == "100"
+    harness.write_raw("kr_mod_live.lua", "return { speed = 1, enemy_mult = 1, troop_delta = 0, sniper_anim = 200 }")
+    harness.lua("NOW = 1; game:update(0.03)")
+    assert harness.lua("return KRMOD.live.sniper_anim") == "200"
+    # a live file from before the Watchtower box: the game's own speed
+    harness.write_raw("kr_mod_live.lua", "return { speed = 1, enemy_mult = 1, troop_delta = 0 }")
+    harness.lua("NOW = 2; game:update(0.03)")
+    assert harness.lua("return KRMOD.live.sniper_anim") == "100"
