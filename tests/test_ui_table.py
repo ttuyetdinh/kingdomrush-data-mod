@@ -344,15 +344,24 @@ async def test_all_enemies_card_scales_every_enemy_with_undo(user):
     assert _val(user, "cell-enemies.orcs.goblin.speed") == "50"
 
 
-async def test_watchtower_card_has_its_live_animation_speed(user):
+async def test_tower_card_animation_speed_is_per_tower(user):
     await user.open("/")
     state = sys.modules["krmod.ui.main"]._active_state
     user.find(marker="card-towers/sniper").click()
-    _commit(user, "card-sniper-anim", "200%")
-    assert state.profile.live.sniper_anim == 200
-    assert "sniper_anim = 200" in (state.paths.mods_dir / "kr_mod_live.lua").read_text()
-    _commit(user, "card-sniper-anim", "50")
-    assert _val(user, "card-sniper-anim") == "100%"
-    # other towers have no such box
-    user.find(marker="card-towers/archers").click()
-    await user.should_not_see(marker="card-sniper-anim")
+    _commit(user, "card-anim-sniper", "200%")
+    assert state.profile.live.tower_anim == {"sniper": 200}
+    assert "tower_anim = { sniper = 200 }" in (state.paths.mods_dir / "kr_mod_live.lua").read_text()
+    _commit(user, "card-anim-sniper", "50")
+    assert _val(user, "card-anim-sniper") == "100%"
+    assert state.profile.live.tower_anim == {}
+    # a tower whose shots come on a timer has no box
+    user.find(marker="card-towers/wizard").click()
+    await user.should_not_see(marker="card-anim-wizard")
+    await user.should_not_see(marker="card-anim-sniper")
+
+
+async def test_firing_speed_fields_have_descriptions(user):
+    await user.open("/")
+    user.find(marker="card-towers/sniper").click()
+    await user.should_see(marker="note-basic_attack-crosshair_time")
+    await user.should_see(marker="note-stats-cooldown")

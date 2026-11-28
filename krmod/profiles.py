@@ -72,8 +72,9 @@ class LiveSettings:
     troop_delta: int = 0
     # Gaps between groups of enemies in a wave, in percent of the game's own waits.
     group_gap: int = 100
-    # Sentry Watchtower animation speed, in percent of the game's own.
-    sniper_anim: int = 100
+    # Tower animation speeds: tower key (anim.lua's TOWERS) -> percent of the game's own. Towers
+    # at the game's speed (100%) have no entry.
+    tower_anim: dict[str, int] = field(default_factory=dict)
 
     def validate(self) -> None:
         if isinstance(self.speed, bool) or not isinstance(self.speed, int) or self.speed not in (1, 2, 3):
@@ -86,7 +87,16 @@ class LiveSettings:
             )
         _validate_whole("troop_delta", self.troop_delta, TROOP_MIN, TROOP_MAX)
         _validate_whole("group_gap", self.group_gap, GAP_MIN, GAP_MAX)
-        _validate_whole("sniper_anim", self.sniper_anim, ANIM_MIN, ANIM_MAX)
+        if not isinstance(self.tower_anim, dict):
+            raise ProfileError(f"tower_anim must be an object, got {self.tower_anim!r}")
+        for key, pct in self.tower_anim.items():
+            if not isinstance(key, str) or not _TOWER_KEY_RE.fullmatch(key):
+                raise ProfileError(f"tower_anim key must be a tower name, got {key!r}")
+            _validate_whole(f"tower_anim.{key}", pct, ANIM_MIN, ANIM_MAX)
+
+
+# A tower key is also a Lua table key in kr_mod_live.lua.
+_TOWER_KEY_RE = re.compile(r"[a-z][a-z0-9_]*")
 
 
 def _validate_whole(name: str, value: object, low: int, high: int) -> None:
@@ -209,7 +219,7 @@ def _to_json(profile: Profile) -> dict:
             "enemy_mult": profile.live.enemy_mult,
             "troop_delta": profile.live.troop_delta,
             "group_gap": profile.live.group_gap,
-            "sniper_anim": profile.live.sniper_anim,
+            "tower_anim": dict(sorted(profile.live.tower_anim.items())),
         },
         "speed_keys": list(profile.speed_keys),
     }
@@ -228,8 +238,21 @@ def _clamp_gap_setting(value: object) -> object:
     return clamp_gap(value) if _is_finite_number(value) else value
 
 
-def _clamp_anim_setting(value: object) -> object:
-    return clamp_anim(value) if _is_finite_number(value) else value
+def _tower_anim_setting(live: dict) -> object:
+    """Clamped percents without the 100% (game speed) entries. A profile from the first
+    Watchtower-only version has sniper_anim instead."""
+    raw = live.get("tower_anim", {})
+    if not isinstance(raw, dict):
+        return raw
+    raw = dict(raw)
+    if "sniper_anim" in live and "sniper" not in raw:
+        raw["sniper"] = live["sniper_anim"]
+    out = {}
+    for key, pct in raw.items():
+        pct = clamp_anim(pct) if _is_finite_number(pct) else pct
+        if pct != 100:
+            out[key] = pct
+    return out
 
 
 def _from_json(data: object) -> Profile:
@@ -268,7 +291,7 @@ def _from_json(data: object) -> Profile:
             _snap_enemy_setting(live.get("enemy_mult", 1.0)),
             _clamp_troop_setting(live.get("troop_delta", 0)),
             _clamp_gap_setting(live.get("group_gap", 100)),
-            _clamp_anim_setting(live.get("sniper_anim", 100)),
+            _tower_anim_setting(live),
         ),
         speed_keys=validate_speed_keys(keys),
     )

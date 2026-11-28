@@ -24,12 +24,19 @@ local function clean_group_gap(g)
   return nil
 end
 
--- Sentry Watchtower animation speed in percent of the game's: a whole number from 100 to 500.
--- A live file from before this setting has none, which means the game's own speed (100).
-local function clean_sniper_anim(a)
-  if a == nil then return 100 end
-  if type(a) == "number" and a == math.floor(a) and a >= 100 and a <= 500 then return a end
-  return nil
+-- Tower animation speeds: tower key -> whole percent of the game's speed from 100 to 500. A live
+-- file from before this setting has none (every tower at the game's speed). Returns a copy, or
+-- nil when an entry is invalid.
+local function clean_tower_anim(t)
+  if t == nil then return {} end
+  if type(t) ~= "table" then return nil end
+  local out = {}
+  for key, pct in pairs(t) do
+    if type(key) ~= "string" or not key:match("^[%l][%l%d_]*$") then return nil end
+    if type(pct) ~= "number" or pct ~= math.floor(pct) or pct < 100 or pct > 500 then return nil end
+    out[key] = pct
+  end
+  return out
 end
 
 -- Read and validate mods/kr_mod_live.lua. Returns a clean table or nil.
@@ -48,8 +55,8 @@ function M.read_live(path)
 
   local enemy_mult = clean_enemy_mult(result.enemy_mult)
   local group_gap = clean_group_gap(result.group_gap)
-  local sniper_anim = clean_sniper_anim(result.sniper_anim)
-  if enemy_mult == nil or group_gap == nil or sniper_anim == nil
+  local tower_anim = clean_tower_anim(result.tower_anim)
+  if enemy_mult == nil or group_gap == nil or tower_anim == nil
      or not is_valid_troop_delta(result.troop_delta) then
     return nil
   end
@@ -63,7 +70,7 @@ function M.read_live(path)
     enemy_mult = enemy_mult,
     troop_delta = result.troop_delta,
     group_gap = group_gap,
-    sniper_anim = sniper_anim,
+    tower_anim = tower_anim,
   }
 end
 
@@ -74,7 +81,7 @@ function M.poll(K, ctx)
   local path = base .. "/mods/kr_mod_live.lua"
   local live = M.read_live(path)
   if type(K.live) ~= "table" then
-    K.live = { speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = 100, sniper_anim = 100 }
+    K.live = { speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = 100, tower_anim = {} }
   end
 
   if live then
@@ -101,7 +108,7 @@ function M.poll(K, ctx)
       K.live.group_gap = live.group_gap
     end
 
-    K.live.sniper_anim = live.sniper_anim
+    K.live.tower_anim = live.tower_anim
   end
 
   if type(K.pollers) == "table" then
@@ -128,7 +135,7 @@ function M.install(K, ctx)
   K.ctx = ctx
 
   if type(K.live) ~= "table" then
-    K.live = { speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = 100, sniper_anim = 100 }
+    K.live = { speed = 1, enemy_mult = 1, troop_delta = 0, group_gap = 100, tower_anim = {} }
   end
   if type(K.pollers) ~= "table" then
     K.pollers = {}
@@ -144,7 +151,7 @@ function M.install(K, ctx)
     K.live.enemy_mult = live.enemy_mult
     K.live.troop_delta = live.troop_delta
     K.live.group_gap = live.group_gap
-    K.live.sniper_anim = live.sniper_anim
+    K.live.tower_anim = live.tower_anim
     K.file_speed = live.speed
     K.file_seq = live.seq
     if game then game.DBG_TIME_MULT = live.speed end

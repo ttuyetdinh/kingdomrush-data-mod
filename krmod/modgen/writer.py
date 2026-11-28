@@ -109,12 +109,14 @@ def write_live(paths: GamePaths, live: LiveSettings, *, bump_seq: bool = False) 
     if bump_seq:
         seq = max((seq or 0) + 1, time.time_ns() // 1_000_000)
     seq_field = "" if seq is None else f", seq = {seq}"
+    anim = ", ".join(f"{key} = {int(pct)}" for key, pct in sorted(live.tower_anim.items()))
+    anim = f"{{ {anim} }}" if anim else "{}"
     text = (
         f"return {{ speed = {live.speed}, "
         f"enemy_mult = {float(live.enemy_mult)!r}, "
         f"troop_delta = {int(live.troop_delta)}, "
         f"group_gap = {int(live.group_gap)}, "
-        f"sniper_anim = {int(live.sniper_anim)}{seq_field} }}\n"
+        f"tower_anim = {anim}{seq_field} }}\n"
     )
     atomic_write(path, text)
 

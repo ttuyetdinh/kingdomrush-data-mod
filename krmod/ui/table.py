@@ -6,6 +6,7 @@ from typing import Callable
 
 from nicegui import ui
 
+from krmod.gamedata.firing import TOWER_ANIM, field_note
 from krmod.model.rows import HERO_BARS_LABEL, StatRow
 from krmod.model.scaling import warn
 from krmod.model.stepping import step_cell
@@ -41,18 +42,6 @@ if (el) {
 # A section key is a row group, or SKILLS_KEY for the heading that folds all skill sections.
 SKILLS_KEY = "*skills*"
 _OPEN, _SHUT = "\u25be", "\u25b8"
-
-# Live settings that belong to one card: card id -> (LiveSettings field, hint). Unlike the
-# table's balance values they take effect in the running game right away.
-_CARD_LIVE: dict[str, tuple[str, str]] = {
-    "towers/sniper": (
-        "sniper_anim",
-        "Plays the shooter's animations faster: raising the gun, aiming, firing and reloading, "
-        "about 3 seconds of every shot that no value below changes. 100% to 500% (arrows step by "
-        "10%, Shift by 100%). With Cooldown and Crosshair time at their lowest, a shot takes about "
-        "3.1 seconds at 100%, 1.6 at 200% and 1.1 at 300%.",
-    ),
-}
 
 
 def _section_keys(group: str) -> list[str]:
@@ -253,17 +242,16 @@ def render_card(
                                     reset=lambda c=cat: state.reset_card_category(card_id, c),
                                 )
                             )
-        card_live = _CARD_LIVE.get(card_id)
-        if card_live:
-            field, hint = card_live
+        anim = TOWER_ANIM.get(card_id)
+        if anim:
             with ui.column().classes(
                 "w-full bg-slate-50 border border-slate-200 rounded-lg p-3 gap-2 mb-3 shrink-0"
             ):
                 ui.label("Live, takes effect in the running game").classes(
                     "text-xs font-semibold text-slate-500 uppercase tracking-wide"
                 )
-                LiveBox(state, field, f"card-{field.replace('_', '-')}", on_refresh)
-                ui.label(hint).classes("text-xs text-slate-500")
+                LiveBox(state, "tower_anim", f"card-anim-{anim.key}", on_refresh, key=anim.key)
+                ui.label(anim.hint).classes("text-xs text-slate-500")
         if summary:
             ui.label(
                 "Each box sets that kind of value on every enemy and boss to a percentage of the "
@@ -336,6 +324,11 @@ def render_card(
                                 stat_lbl._props["title"] = row.id
                                 if alias_note:
                                     ui.label(alias_note).classes("text-xs text-amber-600 italic")
+                                note = field_note(card_id, row.id)
+                                if note:
+                                    ui.label(note).classes(
+                                        "text-xs text-slate-500 whitespace-normal max-w-xs"
+                                    ).mark(f"note-{row_slug}")
 
                             # Level columns:
                             for col_idx in range(max_levels):
