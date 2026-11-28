@@ -1,5 +1,5 @@
-"""Live number boxes for the Enemies multiplier, the Troops soldier count and the Gaps
-between groups of a wave."""
+"""Live number boxes for the Enemies multiplier, the Troops soldier count, the Gaps between
+groups of a wave and the Sentry Watchtower's animation speed."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,10 +8,12 @@ from typing import Callable
 from nicegui import ui
 
 from krmod.model.stepping import (
+    clamp_anim,
     clamp_gap,
     clamp_troop,
     parse_number,
     snap_enemy,
+    step_anim,
     step_enemy,
     step_gap,
     step_troop,
@@ -36,11 +38,13 @@ _FIELDS = {
         "Troops", lambda v: f"{int(v):+d}" if v else "0", clamp_troop, step_troop
     ),
     "group_gap": _Field("Gaps", lambda v: f"{int(v)}%", clamp_gap, step_gap, percent=True),
+    "sniper_anim": _Field("Watchtower", lambda v: f"{int(v)}%", clamp_anim, step_anim, percent=True),
 }
 
 
 def format_live(field: str, value: float) -> str:
-    """Box text: "0.25", "1", "100" for Enemies; "0", "+2", "-1" for Troops; "100%" for Gaps."""
+    """Box text: "0.25", "1", "100" for Enemies; "0", "+2", "-1" for Troops; "100%" for Gaps
+    and Watchtower."""
     return _FIELDS[field].show(value)
 
 

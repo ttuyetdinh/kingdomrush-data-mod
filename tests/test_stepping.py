@@ -2,6 +2,7 @@ import pytest
 
 from krmod.model.stepping import (
     ENEMY_VALUES,
+    clamp_anim,
     clamp_gap,
     clamp_troop,
     parse_number,
@@ -10,6 +11,7 @@ from krmod.model.stepping import (
     step_cell,
     step_enemy,
     step_pct,
+    step_anim,
     step_gap,
     step_troop,
 )
@@ -108,3 +110,9 @@ def test_gap_steps_by_ten_percent_within_bounds():
     assert step_gap(100, 1) == 110 and step_gap(100, -1) == 90
     assert step_gap(100, 1, shift=True) == 200 and step_gap(100, -1, shift=True) == 10
     assert step_gap(10, -1) == 10 and step_gap(490, 1, shift=True) == 500
+
+
+def test_watchtower_animation_steps_by_ten_percent_within_bounds():
+    assert clamp_anim(152.5) == 153 and clamp_anim(0) == 100 and clamp_anim(9999) == 500
+    assert step_anim(100, 1) == 110 and step_anim(100, -1) == 100
+    assert step_anim(100, 1, shift=True) == 200 and step_anim(450, 1, shift=True) == 500

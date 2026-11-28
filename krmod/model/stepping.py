@@ -23,6 +23,10 @@ EXTRA_POINTS_MAX = 999
 GAP_MIN = 10
 GAP_MAX = 500
 GAP_STEP = 10
+# Sentry Watchtower animation speed, in percent of the game's own.
+ANIM_MIN = 100
+ANIM_MAX = 500
+ANIM_STEP = 10
 
 _ASCII_NUMBER_RE = re.compile(r"^[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?$")
 
@@ -115,12 +119,27 @@ def step_points(current: int, direction: int, shift: bool = False) -> int:
     return clamp_points(current + direction * (SHIFT_FACTOR if shift else 1))
 
 
-def clamp_gap(value: float) -> int:
-    """Whole percent of the game's gaps between groups, half up, clamped to GAP_MIN..GAP_MAX."""
+def _clamp_whole(value: float, low: int, high: int) -> int:
+    """Whole number, half up, clamped to low..high."""
     whole = int(Decimal(str(value)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-    return min(GAP_MAX, max(GAP_MIN, whole))
+    return min(high, max(low, whole))
+
+
+def clamp_gap(value: float) -> int:
+    """Whole percent of the game's gaps between groups, clamped to GAP_MIN..GAP_MAX."""
+    return _clamp_whole(value, GAP_MIN, GAP_MAX)
 
 
 def step_gap(current: int, direction: int, shift: bool = False) -> int:
     """Gaps box step: 10% (100% with Shift)."""
     return clamp_gap(current + direction * GAP_STEP * (SHIFT_FACTOR if shift else 1))
+
+
+def clamp_anim(value: float) -> int:
+    """Whole percent of the Watchtower's animation speed, clamped to ANIM_MIN..ANIM_MAX."""
+    return _clamp_whole(value, ANIM_MIN, ANIM_MAX)
+
+
+def step_anim(current: int, direction: int, shift: bool = False) -> int:
+    """Watchtower box step: 10% (100% with Shift)."""
+    return clamp_anim(current + direction * ANIM_STEP * (SHIFT_FACTOR if shift else 1))
