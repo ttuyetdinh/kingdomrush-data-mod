@@ -23,7 +23,7 @@ EXTRA_POINTS_MAX = 999
 GAP_MIN = 10
 GAP_MAX = 500
 GAP_STEP = 10
-# Sentry Watchtower animation speed, in percent of the game's own.
+# Tower animation speed, in percent of the game's own.
 ANIM_MIN = 100
 ANIM_MAX = 500
 ANIM_STEP = 10
@@ -136,10 +136,10 @@ def step_gap(current: int, direction: int, shift: bool = False) -> int:
 
 
 def clamp_anim(value: float) -> int:
-    """Whole percent of the Watchtower's animation speed, clamped to ANIM_MIN..ANIM_MAX."""
+    """Whole percent of a tower's animation speed, clamped to ANIM_MIN..ANIM_MAX."""
     return _clamp_whole(value, ANIM_MIN, ANIM_MAX)
 
 
 def step_anim(current: int, direction: int, shift: bool = False) -> int:
-    """Watchtower box step: 10% (100% with Shift)."""
+    """Animation speed box step: 10% (100% with Shift)."""
     return clamp_anim(current + direction * ANIM_STEP * (SHIFT_FACTOR if shift else 1))

@@ -241,7 +241,7 @@ class AppState:
         enemy_mult: float | None = None,
         troop_delta: int | None = None,
         group_gap: int | None = None,
-        sniper_anim: int | None = None,
+        tower_anim: dict[str, int] | None = None,
     ) -> None:
         old = self.profile.live
         test_live = LiveSettings(
@@ -249,7 +249,7 @@ class AppState:
             enemy_mult=old.enemy_mult if enemy_mult is None else enemy_mult,
             troop_delta=old.troop_delta if troop_delta is None else troop_delta,
             group_gap=old.group_gap if group_gap is None else group_gap,
-            sniper_anim=old.sniper_anim if sniper_anim is None else sniper_anim,
+            tower_anim=dict(old.tower_anim) if tower_anim is None else tower_anim,
         )
         test_live.validate()
         self.profile.live = test_live

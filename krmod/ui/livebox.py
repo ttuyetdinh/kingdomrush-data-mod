@@ -30,6 +30,9 @@ class _Field:
     snap: Callable[[float], float]  # typed number -> allowed value
     step: Callable[[float, int, bool], float]  # (current, direction, shift) -> next value
     percent: bool = False  # typed text may end in "%"
+    # A per-tower map (tower key -> value); a missing key means `default`.
+    keyed: bool = False
+    default: float = 0
 
 
 _FIELDS = {
@@ -38,7 +41,10 @@ _FIELDS = {
         "Troops", lambda v: f"{int(v):+d}" if v else "0", clamp_troop, step_troop
     ),
     "group_gap": _Field("Gaps", lambda v: f"{int(v)}%", clamp_gap, step_gap, percent=True),
-    "sniper_anim": _Field("Animation speed", lambda v: f"{int(v)}%", clamp_anim, step_anim, percent=True),
+    "tower_anim": _Field(
+        "Animation speed", lambda v: f"{int(v)}%", clamp_anim, step_anim, percent=True,
+        keyed=True, default=100,
+    ),
 }
 
 
@@ -49,7 +55,8 @@ def format_live(field: str, value: float) -> str:
 
 
 class LiveBox:
-    """A label and a SpinBox bound to one live setting of the active profile.
+    """A label and a SpinBox bound to one live setting of the active profile (for a per-tower
+    field, the entry of `key`).
 
     The state is the source of truth: every accepted value goes through state.set_live (which
     validates and saves), then on_refresh runs. Rejected text is reported and reverted.
@@ -63,12 +70,16 @@ class LiveBox:
         on_refresh: Callable[[], None],
         *,
         dark: bool = False,
+        key: str | None = None,
     ) -> None:
         if field not in _FIELDS:
             raise ValueError(f"unknown live field {field!r}")
         self.state = state
         self.field = field
         self._spec = _FIELDS[field]
+        if self._spec.keyed != (key is not None):
+            raise ValueError(f"live field {field!r} {'needs' if self._spec.keyed else 'takes no'} key")
+        self.key = key
         self.on_refresh = on_refresh
         label_classes = "text-xs font-mono whitespace-nowrap " + (
             "text-slate-300" if dark else "font-semibold text-slate-700"
@@ -85,7 +96,10 @@ class LiveBox:
             )
 
     def _current(self) -> float:
-        return getattr(self.state.profile.live, self.field)
+        value = getattr(self.state.profile.live, self.field)
+        if self.key is not None:
+            return value.get(self.key, self._spec.default)
+        return value
 
     def _shown(self) -> str:
         return format_live(self.field, self._current())
@@ -113,7 +127,14 @@ class LiveBox:
             self.refresh()
             return
         try:
-            self.state.set_live(**{self.field: value})
+            if self.key is not None:
+                entries = dict(getattr(self.state.profile.live, self.field))
+                entries.pop(self.key, None)
+                if value != self._spec.default:
+                    entries[self.key] = value
+                self.state.set_live(**{self.field: entries})
+            else:
+                self.state.set_live(**{self.field: value})
         except ProfileError as exc:
             ui.notify(str(exc), color="negative")
             self.refresh()
