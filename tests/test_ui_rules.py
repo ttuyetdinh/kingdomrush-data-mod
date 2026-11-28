@@ -230,12 +230,6 @@ async def test_live_boxes_typed_values_snap_clamp_and_reject(user, state):
     assert state.profile.live.group_gap == 500
     assert _box_text(user, "group-gap") == "500%"  # the top bar box follows
 
-    _commit(user, "rules-sniper-anim", "200%")
-    assert state.profile.live.sniper_anim == 200
-    assert _box_text(user, "rules-sniper-anim") == "200%"
-    _commit(user, "rules-sniper-anim", "50")
-    assert state.profile.live.sniper_anim == 100
-
     # rejected text: the saved value stays and the box reverts
     _commit(user, "rules-troop-delta", "abc")
     await user.should_see("Not a number")

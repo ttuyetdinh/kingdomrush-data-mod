@@ -1,4 +1,6 @@
 """User simulation tests for the level table: cell boxes, Row % boxes and quick scale boxes."""
+import sys
+
 from nicegui import ui
 import pytest
 
@@ -340,3 +342,17 @@ async def test_all_enemies_card_scales_every_enemy_with_undo(user):
     assert (box.value, box.props.get("original")) == ("100%", None)
     user.find("Goblin").click()
     assert _val(user, "cell-enemies.orcs.goblin.speed") == "50"
+
+
+async def test_watchtower_card_has_its_live_animation_speed(user):
+    await user.open("/")
+    state = sys.modules["krmod.ui.main"]._active_state
+    user.find(marker="card-towers/sniper").click()
+    _commit(user, "card-sniper-anim", "200%")
+    assert state.profile.live.sniper_anim == 200
+    assert "sniper_anim = 200" in (state.paths.mods_dir / "kr_mod_live.lua").read_text()
+    _commit(user, "card-sniper-anim", "50")
+    assert _val(user, "card-sniper-anim") == "100%"
+    # other towers have no such box
+    user.find(marker="card-towers/archers").click()
+    await user.should_not_see(marker="card-sniper-anim")

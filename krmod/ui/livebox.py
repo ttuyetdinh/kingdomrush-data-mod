@@ -38,13 +38,13 @@ _FIELDS = {
         "Troops", lambda v: f"{int(v):+d}" if v else "0", clamp_troop, step_troop
     ),
     "group_gap": _Field("Gaps", lambda v: f"{int(v)}%", clamp_gap, step_gap, percent=True),
-    "sniper_anim": _Field("Watchtower", lambda v: f"{int(v)}%", clamp_anim, step_anim, percent=True),
+    "sniper_anim": _Field("Animation speed", lambda v: f"{int(v)}%", clamp_anim, step_anim, percent=True),
 }
 
 
 def format_live(field: str, value: float) -> str:
     """Box text: "0.25", "1", "100" for Enemies; "0", "+2", "-1" for Troops; "100%" for Gaps
-    and Watchtower."""
+    and Animation speed."""
     return _FIELDS[field].show(value)
 
 

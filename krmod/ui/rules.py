@@ -193,8 +193,7 @@ def render(state: AppState, on_refresh: Callable[[], None]) -> None:
                 "text-base font-semibold text-slate-800"
             )
             ui.label(
-                "Enemies, Troops and Gaps mirror the top bar. All take effect in the running "
-                "game right away."
+                "Mirrors the top bar. All take effect in the running game right away."
             ).classes("text-xs text-slate-500")
 
             # Enemy multiplier
@@ -222,17 +221,6 @@ def render(state: AppState, on_refresh: Callable[[], None]) -> None:
                     "own waits, from 10% to 500% (arrows step by 10%, Shift by 100%): 100% is the "
                     "default, 50% brings each group in twice as soon, 200% takes twice as long. "
                     "The countdown to the next wave stays the game's."
-                ).classes("text-xs text-slate-500")
-
-            # Sentry Watchtower animation speed
-            with ui.column().classes("w-full gap-1"):
-                LiveBox(state, "sniper_anim", "rules-sniper-anim", on_refresh)
-                ui.label(
-                    "Plays the Sentry Watchtower's shooter animations faster (raise the gun, aim, "
-                    "fire, reload), from 100% to 500% (arrows step by 10%, Shift by 100%). They "
-                    "take about 3 seconds of every shot: at 200% a shot takes about 1.6 seconds "
-                    "instead of 3.1 with Cooldown and Crosshair time at their lowest. Cooldown and "
-                    "Crosshair time stay the game's settings."
                 ).classes("text-xs text-slate-500")
         # Section 4: Stale Changes (only rendered when non-empty)
         stale_paths = state.stale()
