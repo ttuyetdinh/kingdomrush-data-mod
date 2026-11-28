@@ -40,8 +40,9 @@ M.TOWERS = {
     tower_culverine_lvl1 = { 2, 3, 4, 5 }, tower_culverine_lvl2 = { 2, 3, 4, 5 },
     tower_culverine_lvl3 = { 2, 3, 4, 5 }, tower_culverine_lvl4 = { 2, 3, 4, 5 },
   },
+  -- the mage (render.sid_mage): sprite 3, at level 4 sprite 5 (3 is a still part of the tower)
   forger = {
-    tower_forger_lvl1 = { 3 }, tower_forger_lvl2 = { 3 }, tower_forger_lvl3 = { 3 }, tower_forger_lvl4 = { 3 },
+    tower_forger_lvl1 = { 3 }, tower_forger_lvl2 = { 3 }, tower_forger_lvl3 = { 3 }, tower_forger_lvl4 = { 5 },
   },
   -- the alchemist (waited) and splash; level 4: alchemist 6 with its render_sids and splashes
   alchemist = {
