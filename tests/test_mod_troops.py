@@ -149,6 +149,21 @@ def test_per_level_table_script_rewrite(troop_h):
     assert troop_h.lua("return table.concat(B.max_soldiers, ',')") == "4,8,6"
 
 
+def test_shared_balance_table_is_not_raised_level_after_level(troop_h):
+    # The Sunray Master's Minor Elementals barrack holds the balance table itself
+    # (skill_a.max_soldiers), which the next level's template shares again.
+    troop_h.lua(
+        """SHARED = { 2, 2, 2 }; SEEN = {}
+      for level = 1, 3 do
+        local b = { max_soldiers = SHARED }
+        T.apply_barrack(b, 20); T.apply_barrack(b, 20)
+        SEEN[level] = b.max_soldiers[1]
+      end"""
+    )
+    assert troop_h.lua("return table.concat(SEEN, ',')") == "22,22,22"
+    assert troop_h.lua("return table.concat(SHARED, ',')") == "2,2,2"
+
+
 def test_apply_all_odd_store_shapes(troop_h):
     troop_h.lua(
         """require('entity_db').entities = nil
